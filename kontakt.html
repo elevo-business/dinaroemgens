@@ -105,7 +105,7 @@
         <span><svg class="ig-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="2" width="20" height="20" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.5" cy="6.5" r="1" fill="currentColor" stroke="none"/></svg> <a href="https://www.instagram.com/burnoutfederleicht/" target="_blank" rel="noopener">@burnoutfederleicht auf Instagram</a></span>
       </div>
     </div>
-    <form class="ct-form r d1" action="#" method="POST" novalidate>
+    <form class="ct-form r d1" id="ctForm" action="#" method="POST" novalidate>
       <div class="fg"><label for="name">Dein Name</label><input type="text" id="name" name="name" placeholder="Wie heißt du?" required></div>
       <div class="fg"><label for="email">E-Mail</label><input type="email" id="email" name="email" placeholder="Deine E-Mail-Adresse" required></div>
       <div class="fg"><label for="thema">Was beschäftigt dich?</label>
@@ -120,6 +120,11 @@
       <button type="submit" class="btn btn-gold"><span>Erstgespräch anfragen</span> <i data-lucide="send"></i></button>
       <p class="note">Deine Daten werden vertraulich behandelt und nicht an Dritte weitergegeben.</p>
     </form>
+    <div class="ct-success" id="ctSuccess" hidden>
+      <div class="ok"><i data-lucide="check"></i></div>
+      <h3>Danke für deine Nachricht!</h3>
+      <p id="ctSuccessText">Deine Anfrage ist bei mir angekommen — ich melde mich innerhalb von 24 Stunden bei dir.</p>
+    </div>
   </div>
 </section>
 
@@ -163,5 +168,69 @@
 <div class="sticky-cta" id="stickyCta"><a href="#kontakt-anker"><i data-lucide="message-circle"></i> Zum Kontaktformular</a></div>
 <script src="https://unpkg.com/lucide@latest"></script>
 <script src="assets/main.js?v=20250615s"></script>
+<style>
+.ct-success{text-align:center;padding:14px 0}
+.ct-success .ok{width:62px;height:62px;border-radius:50%;background:var(--mint);color:var(--sage-deep);display:grid;place-items:center;margin:0 auto 16px}
+.ct-success .ok svg{width:30px;height:30px}
+.ct-success h3{font-family:var(--serif);font-size:1.5rem;font-weight:600;margin-bottom:8px}
+.ct-success p{color:var(--ink-soft);max-width:48ch;margin:0 auto;line-height:1.6}
+</style>
+<script>
+(function(){
+  /* ── Kontaktformular ─────────────────────────────────────────────
+     Für die Zustellung EINE der beiden Zeilen ausfüllen:
+     1) FORM_ENDPOINT = Formspree-Adresse (empfohlen, landet direkt im
+        Postfach), z. B. 'https://formspree.io/f/xxxxxxxx'
+     2) CONTACT_EMAIL = Dinas E-Mail (öffnet das Mailprogramm des Besuchers)
+     Solange beide leer sind, erscheint KEINE Fehlerseite mehr — Besucher
+     werden freundlich auf Instagram verwiesen. */
+  var FORM_ENDPOINT = '';
+  var CONTACT_EMAIL = '';
+
+  var form = document.getElementById('ctForm');
+  if(!form) return;
+  var success = document.getElementById('ctSuccess');
+  var successText = document.getElementById('ctSuccessText');
+  var btn = form.querySelector('button[type=submit]');
+
+  function show(msg){
+    if(msg && successText) successText.textContent = msg;
+    form.hidden = true;
+    success.hidden = false;
+    if(window.lucide) lucide.createIcons();
+    try{ success.scrollIntoView({behavior:'smooth', block:'center'}); }catch(e){}
+  }
+
+  function fallback(name, email, thema, message){
+    if(btn) btn.disabled = false;
+    if(CONTACT_EMAIL){
+      var subj = encodeURIComponent('Anfrage Erstgespräch – ' + (name || ''));
+      var body = encodeURIComponent('Name: '+name+'\nE-Mail: '+email+'\nThema: '+thema+'\n\nNachricht:\n'+message);
+      window.location.href = 'mailto:'+CONTACT_EMAIL+'?subject='+subj+'&body='+body;
+      show('Dein E-Mail-Programm öffnet sich mit deiner Nachricht — bitte nur noch auf „Senden" tippen. Falls sich nichts öffnet, schreib mir gern direkt über Instagram: @burnoutfederleicht.');
+    } else {
+      show('Vielen Dank für dein Interesse! Das Kontaktformular wird gerade final eingerichtet. Bis dahin erreichst du mich am schnellsten direkt über Instagram: @burnoutfederleicht.');
+    }
+  }
+
+  form.addEventListener('submit', function(e){
+    e.preventDefault();
+    if(!form.checkValidity()){ form.reportValidity(); return; }
+    var val = function(id){ var el=document.getElementById(id); return el ? el.value.trim() : ''; };
+    var name = val('name'), email = val('email'), thema = val('thema'), message = val('message');
+
+    if(FORM_ENDPOINT){
+      if(btn) btn.disabled = true;
+      var fd = new FormData(form);
+      fd.append('_subject', 'Neue Anfrage über die Website – ' + (name || 'Kontakt'));
+      fetch(FORM_ENDPOINT, {method:'POST', body:fd, headers:{'Accept':'application/json'}})
+        .then(function(r){ if(r.ok){ show(); } else { fallback(name,email,thema,message); } })
+        .catch(function(){ fallback(name,email,thema,message); });
+    } else {
+      fallback(name,email,thema,message);
+    }
+  });
+})();
+</script>
 </body>
 </html>
