@@ -197,6 +197,7 @@
       <div class="ok"><i data-lucide="check"></i></div>
       <h3>Geschafft!</h3>
       <p class="m-sub">Dein Download startet automatisch. Falls nicht: <a id="dlManual" href="#" download>hier klicken</a>.</p>
+      <p class="m-sub" id="dlConfirm" hidden>Bitte bestätige noch deine E-Mail-Adresse – ich habe dir gerade eine Mail geschickt.</p>
       <button class="btn btn-ghost" data-close style="width:100%;justify-content:center;margin-top:6px">Schließen</button>
     </div>
   </div>
@@ -229,10 +230,10 @@
 <script>
 (function(){
   /* ── Lead-magnet config ──────────────────────────────────────────
-     Optional: Formular-Endpoint eintragen, damit die E-Mails gesammelt
-     werden (z. B. Formspree: 'https://formspree.io/f/xxxxxxxx').
-     Solange leer, startet der Download trotzdem (ohne E-Mail-Speicherung). */
-  var FORM_ENDPOINT = '';
+     E-Mails gehen an das Brevo-Formular „Themenwelt-Download“ (Liste
+     „Themenwelt“, Double-Opt-in). Der Download startet sofort und
+     unabhängig davon, ob die Anmeldung bei Brevo klappt. */
+  var FORM_ENDPOINT = 'https://09959f0f.sibforms.com/serve/MUIFAENBxMHZ_vrxeUOHROOCpSVQqOho3OtrokuE0W3b7SWkRnLP_fN5TA0uII136Rp9VNM-Vyqgm_5eQkI6LKj9-nxL0aNwYwg9MldG15H4Sv2nrgKqUpLy_E449YUFXihu8323QPpSRyjSQDeaiEUaNkNJ9qrKIStQpMQAjLTo86oHfjOVUzd41iiH68Appk_8_DPvHBaWFUIrLQ==';
 
   var modal=document.getElementById('dlModal'), card=document.getElementById('dlCard');
   var form=document.getElementById('dlForm'), emailInput=document.getElementById('dlEmail'), consent=document.getElementById('dlConsent');
@@ -249,6 +250,7 @@
     var c=document.getElementById('dlCover'); c.src=cover; c.alt=title+' Cover';
     document.getElementById('dlManual').href=file;
     card.classList.remove('done');
+    var dc=document.getElementById('dlConfirm'); if(dc) dc.hidden=true;
     modal.classList.add('open'); modal.setAttribute('aria-hidden','false'); document.body.style.overflow='hidden';
     setTimeout(function(){try{emailInput.focus();}catch(e){}},90);
   }
@@ -270,11 +272,17 @@
     if(!consent.checked){ consent.focus(); return; }
     var email=emailInput.value.trim();
     try{ localStorage.setItem('tw_email',email); }catch(e){}
-    var finish=function(){ startDownload(cur.file,cur.title); card.classList.add('done'); if(window.lucide)lucide.createIcons(); };
+    startDownload(cur.file,cur.title); card.classList.add('done'); if(window.lucide)lucide.createIcons();
     if(FORM_ENDPOINT){
-      var fd=new FormData(); fd.append('email',email); fd.append('guide',cur.title); fd.append('_subject','Neuer PDF-Download: '+cur.title);
-      fetch(FORM_ENDPOINT,{method:'POST',body:fd,headers:{'Accept':'application/json'}}).then(finish).catch(finish);
-    } else { finish(); }
+      var fd=new FormData(); fd.append('EMAIL',email); fd.append('email_address_check',''); fd.append('locale','de');
+      fetch(FORM_ENDPOINT+'?isAjax=1',{method:'POST',body:fd})
+        .then(function(r){ return r.json(); })
+        .then(function(d){
+          if(d && d.success){ var dc=document.getElementById('dlConfirm'); if(dc) dc.hidden=false; }
+          else { console.warn('Brevo-Anmeldung fehlgeschlagen', d); }
+        })
+        .catch(function(err){ console.warn('Brevo-Anmeldung fehlgeschlagen', err); });
+    }
   });
 })();
 </script>
