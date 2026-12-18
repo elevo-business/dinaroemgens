@@ -178,14 +178,11 @@
 <script>
 (function(){
   /* ── Kontaktformular ─────────────────────────────────────────────
-     Für die Zustellung EINE der beiden Zeilen ausfüllen:
-     1) FORM_ENDPOINT = Formspree-Adresse (empfohlen, landet direkt im
-        Postfach), z. B. 'https://formspree.io/f/xxxxxxxx'
-     2) CONTACT_EMAIL = Dinas E-Mail (öffnet das Mailprogramm des Besuchers)
-     Solange beide leer sind, erscheint KEINE Fehlerseite mehr — Besucher
-     werden freundlich auf Instagram verwiesen. */
-  var FORM_ENDPOINT = 'https://formsubmit.co/ajax/roemgensdina@gmail.com';
-  var CONTACT_EMAIL = '';
+     Anfragen gehen an das Brevo-Formular „Website-Anfrage“ (Liste
+     „Website-Anfragen“). Schlägt das fehl, öffnet sich als Fallback das
+     Mailprogramm des Besuchers mit vorausgefüllter Nachricht an CONTACT_EMAIL. */
+  var FORM_ENDPOINT = 'https://09959f0f.sibforms.com/serve/MUIFAB3nhi1ZNafVhXSsA8Zj2owEa3V-uHOK6KvG-k3YqAFvaELyMuAnI8qd7gEvrOvOnJQACwYWlggWkMqJTb3ZrLuEqw0kpfgNSX2hrn19whKI_o0LXCYSTudiPoWK_q5ph7C5BCI4BWiXPqsGRP_TAg3TInhQstSyKurRHVh_zReCHef1WmE0JuMeLoHp8vIcFmqGcNSMlCbKlg==';
+  var CONTACT_EMAIL = 'roemgensdina@gmail.com';
 
   var form = document.getElementById('ctForm');
   if(!form) return;
@@ -209,7 +206,7 @@
       window.location.href = 'mailto:'+CONTACT_EMAIL+'?subject='+subj+'&body='+body;
       show('Dein E-Mail-Programm öffnet sich mit deiner Nachricht — bitte nur noch auf „Senden" tippen. Falls sich nichts öffnet, schreib mir gern direkt über Instagram: @burnoutfederleicht.');
     } else {
-      show('Vielen Dank für dein Interesse! Das Kontaktformular wird gerade final eingerichtet. Bis dahin erreichst du mich am schnellsten direkt über Instagram: @burnoutfederleicht.');
+      show('Vielen Dank für dein Interesse! Leider konnte deine Nachricht gerade nicht gesendet werden. Du erreichst mich am schnellsten direkt über Instagram: @burnoutfederleicht.');
     }
   }
 
@@ -221,11 +218,19 @@
 
     if(FORM_ENDPOINT){
       if(btn) btn.disabled = true;
-      var fd = new FormData(form);
-      fd.append('_subject', 'Neue Anfrage über die Website – ' + (name || 'Kontakt'));
-      fetch(FORM_ENDPOINT, {method:'POST', body:fd, headers:{'Accept':'application/json'}})
-        .then(function(r){ if(r.ok){ show(); } else { fallback(name,email,thema,message); } })
-        .catch(function(){ fallback(name,email,thema,message); });
+      var sel = document.getElementById('thema');
+      var themaText = (sel && sel.value && sel.selectedIndex >= 0) ? sel.options[sel.selectedIndex].text : '';
+      var fd = new FormData();
+      fd.append('EMAIL', email);
+      fd.append('VORNAME', name);
+      fd.append('THEMA', themaText);
+      fd.append('NACHRICHT', message);
+      fd.append('email_address_check', '');
+      fd.append('locale', 'de');
+      fetch(FORM_ENDPOINT + '?isAjax=1', {method:'POST', body:fd})
+        .then(function(r){ return r.json(); })
+        .then(function(d){ if(d && d.success){ show(); } else { fallback(name,email,themaText||thema,message); } })
+        .catch(function(){ fallback(name,email,themaText||thema,message); });
     } else {
       fallback(name,email,thema,message);
     }
